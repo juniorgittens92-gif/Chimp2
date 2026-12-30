@@ -1,0 +1,24 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Godot templates and Android settings
+        run: |
+          mkdir -p ~/.config ~/.local/share/godot/export_templates
+          cp -r /root/.config/godot ~/.config/
+          cp -r /root/.local/share/godot/export_templates/* ~/.local/share/godot/export_templates/
+      - name: Build
+        run: |
+          mkdir -p build
+          godot --headless --import 2>&1 | tee log.txt
+          godot --headless --export-debug "Quest" build/ChimpChaos.apk 2>&1 | tee -a log.txt
+          if grep -E "SCRIPT ERROR|Parse Error" log.txt; then exit 1; fi
+          test -f build/ChimpChaos.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChimpChaos-APK
+          path: build/ChimpChaos.apk
